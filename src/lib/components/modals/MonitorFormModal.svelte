@@ -32,8 +32,27 @@
 		}
 	});
 
+	let isComposing = false;
+	let lastCompositionEndAt = -Infinity;
+
+	function isImeBlocking(e?: KeyboardEvent): boolean {
+		return Boolean(
+			isComposing ||
+				e?.isComposing ||
+				e?.keyCode === 229 ||
+				Date.now() - lastCompositionEndAt < 120
+		);
+	}
+
+	function handleFormKeyDown(e: KeyboardEvent) {
+		if (e.key === 'Enter' && isImeBlocking(e)) {
+			e.preventDefault();
+		}
+	}
+
 	function handleSubmit(e: Event) {
 		e.preventDefault();
+		if (isImeBlocking()) return;
 
 		const trimmedName = name.trim();
 		const keywordList = keywords
@@ -97,6 +116,17 @@
 				bind:value={name}
 				placeholder="e.g., Ukraine Crisis"
 				maxlength="50"
+				oncompositionstart={() => {
+					isComposing = true;
+				}}
+				oncompositionend={() => {
+					isComposing = false;
+					lastCompositionEndAt = Date.now();
+				}}
+				onblur={() => {
+					isComposing = false;
+				}}
+				onkeydown={handleFormKeyDown}
 			/>
 		</div>
 
@@ -107,6 +137,17 @@
 				type="text"
 				bind:value={keywords}
 				placeholder="e.g., ukraine, zelensky, kyiv"
+				oncompositionstart={() => {
+					isComposing = true;
+				}}
+				oncompositionend={() => {
+					isComposing = false;
+					lastCompositionEndAt = Date.now();
+				}}
+				onblur={() => {
+					isComposing = false;
+				}}
+				onkeydown={handleFormKeyDown}
 			/>
 			<p class="form-hint">News matching any of these keywords will appear in your monitor</p>
 		</div>
